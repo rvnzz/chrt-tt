@@ -1,5 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useState } from 'react';
+
+import { requestPinWidget } from 'react-native-android-widget';
 
 import { PUSH_SUPPORTED, useNotificationSettings, useNotificationStatus } from '@/hooks/use-push';
 import type { RegistrationStatus } from '@/hooks/use-push';
@@ -12,6 +15,7 @@ import { useSubgroup } from '@/hooks/use-subgroup';
 import { useMyTeacher, useUserRole } from '@/hooks/use-user';
 import { useTheme } from '@/hooks/use-theme';
 import { refreshScheduleWidget } from '@/widgets/widget-refresh';
+import { WIDGET_NAME } from '@/widgets/schedule-widget';
 
 export function SettingsView() {
   const router = useRouter();
@@ -73,6 +77,7 @@ export function SettingsView() {
               onPress={() => router.push('/groups')}
             />
             <SubgroupPicker />
+            {process.env.EXPO_OS === 'android' && <AddWidgetRow />}
           </>
         ) : (
           <Row
@@ -218,6 +223,33 @@ function SubgroupPicker() {
         </View>
       </ThemedView>
     </View>
+  );
+}
+
+/** Кнопка «добавить виджет»: системный промпт лончера (Android 9+, поддерживаемые лончеры) */
+function AddWidgetRow() {
+  const [state, setState] = useState<'idle' | 'unsupported'>('idle');
+
+  async function requestPin() {
+    try {
+      const supported = await requestPinWidget({ widgetName: WIDGET_NAME });
+      setState(supported ? 'idle' : 'unsupported');
+    } catch {
+      setState('unsupported');
+    }
+  }
+
+  return (
+    <Row
+      emoji="📌"
+      title="Добавить виджет"
+      subtitle={
+        state === 'unsupported'
+          ? 'Ваш лончер не поддерживает быстрое добавление — добавьте виджет через меню рабочего стола'
+          : 'Пары на сегодня и завтра на рабочем столе'
+      }
+      onPress={() => void requestPin()}
+    />
   );
 }
 
