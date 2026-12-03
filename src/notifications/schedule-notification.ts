@@ -20,6 +20,7 @@ import { storage } from '@/utils/storage';
 import { loadWidgetSnapshot } from '@/widgets/widget-data';
 import type { WidgetDay, WidgetSnapshot } from '@/widgets/schedule-widget';
 import { formatDate } from '@/utils/date';
+import { scheduleCardStore } from '@/notifications/notification-image';
 
 const ENABLED_KEY = 'notifications.scheduleEnabled';
 const DAY_KEY = 'notification.shownDay'; // -1 = вчера, 0 = сегодня, 1 = завтра
@@ -89,7 +90,7 @@ function scheduleText(day: WidgetDay | undefined): string {
     .join('\n');
 }
 
-function buildNotification(
+function buildNotificationBase(
   snapshot: WidgetSnapshot,
   day: ScheduleNotificationDay,
 ): NotifeeNotification {
@@ -129,13 +130,35 @@ function buildNotification(
 
 type NotifeeNotification = Parameters<typeof notifee.displayNotification>[0];
 
-/** Показ/обновление уведомления (тот же id → сервис не перезапускается) */
+/** Показ/обновление уведомления (тот же id → сервис не перезапускается).
+ *  Красивый режим: скрытая карточка снимается в PNG → BigPicture;
+ *  если UI приложения не жив (снять не получилось) — текстовый стиль. */
 export async function updateScheduleNotification(): Promise<void> {
   if (!readEnabled()) return;
 
   const snapshot = await loadWidgetSnapshot(true);
+  const day = readDay();
+
+  const notification = buildNotificationBase(snapshot, day);
+
   try {
-    await notifee.displayNotification(buildNotification(snapshot, readDay()));
+    const picturePath = await scheduleCardStore.request(
+      snapshot,
+      day === -1 ? 2 : day,
+    );
+    if (picturePath) {
+      const scheme = picturePath.startsWith('file://') ? '' : 'file://';
+      notification.android!.style = {
+        type: AndroidStyle.BIGPICTURE,
+        picture: `${scheme}${picturePath}`,
+      };
+    }
+  } catch {
+    // без картинки остаёмся в текстовом стиле
+  }
+
+  try {
+    await notifee.displayNotification(notification);
   } catch (error) {
     console.warn('[notify] не удалось показать уведомление:', error);
   }

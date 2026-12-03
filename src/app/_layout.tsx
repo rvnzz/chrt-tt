@@ -7,6 +7,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { OtaBanner } from '@/components/schedule/ota-banner';
+import { ScheduleNotificationCapture } from '@/notifications/notification-card';
 import { queryClient, queryPersister } from '@/api/query-client';
 import { setupNotificationHandler, usePushSync } from '@/hooks/use-push';
 
@@ -32,6 +33,8 @@ export default function TabLayout() {
           <PushSync />
           <AppTabs />
           <OtaBanner />
+          {/* Скрытый рендер карточки расписания для BigPicture в уведомлении */}
+          {process.env.EXPO_OS !== 'web' && <ScheduleNotificationCapture />}
         </ThemeProvider>
       </PersistQueryClientProvider>
     </GestureHandlerRootView>
