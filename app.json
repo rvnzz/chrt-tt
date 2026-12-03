@@ -20,6 +20,10 @@
     "android": {
       "package": "com.rzzx.chrt",
       "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_SPECIAL_USE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -85,6 +89,7 @@
           }
         }
       ],
+      "./plugins/notifee-foreground-service",
       [
         "expo-splash-screen",
         {

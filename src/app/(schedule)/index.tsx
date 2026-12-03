@@ -8,6 +8,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useSelectedGroup } from '@/hooks/use-selected-group';
 import { useMyTeacher, useUserRole } from '@/hooks/use-user';
 import { HeadTitle } from '@/components/head-title';
+import { restoreScheduleNotification } from '@/notifications/schedule-notification';
 import { refreshScheduleWidget } from '@/widgets/widget-refresh';
 
 export default function ScheduleScreen() {
@@ -20,9 +21,11 @@ export default function ScheduleScreen() {
     (role === 'student' && !!group) || (role === 'teacher' && !!myTeacher);
 
   // Обновление Android-виджета данными (при открытии приложения)
+  // + восстановление постоянного уведомления после перезагрузки телефона
   useEffect(() => {
     if (process.env.EXPO_OS === 'android' && profileComplete) {
       void refreshScheduleWidget();
+      void restoreScheduleNotification();
     }
   }, [profileComplete, group?.id, myTeacher?.id]);
 

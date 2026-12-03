@@ -10,7 +10,9 @@
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 
 import { widgetTaskHandler } from './src/widgets/widget-task-handler';
+import { registerScheduleNotificationService } from './src/notifications/schedule-notification';
 
+registerScheduleNotificationService();
 registerWidgetTaskHandler(widgetTaskHandler);
 
 import 'expo-router/entry';

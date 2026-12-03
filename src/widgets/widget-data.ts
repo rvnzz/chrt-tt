@@ -61,12 +61,14 @@ function readProfile(): Profile | null {
   };
 }
 
-/** Двухдневное окно виджета: сегодня (не воскресенье) + следующий рабочий день */
-function widgetDates(): [string, string] {
+/** Двухдневное окно виджета + вчера для уведомления: [сегодня, завтра, вчера] */
+function widgetDates(): [string, string, string] {
   const d0 = avoidSunday(todayISO());
   let d1 = addDaysISO(d0, 1);
   if (weekdayIndex(d1) === 6) d1 = addDaysISO(d1, 1);
-  return [d0, d1];
+  // Вчера — буквально предыдущий день (может быть воскресеньем: покажем «Занятий нет»)
+  const dPrev = addDaysISO(d0, -1);
+  return [d0, d1, dPrev];
 }
 
 /** Минуты с полуночи — для подсветки текущей пары */
@@ -87,11 +89,12 @@ export async function loadWidgetSnapshot(useCache = false): Promise<WidgetSnapsh
   if (useCache && cached && cached.profileKey === profile.key) return cached;
 
   try {
-    const [d0, d1] = widgetDates();
-    const [week, bells0, bells1] = await Promise.all([
+    const [d0, d1, dPrev] = widgetDates();
+    const [week, bells0, bells1, bellsPrev] = await Promise.all([
       fetchAllWeek(d0),
       fetchBellSchedule(d0).catch(() => undefined),
       fetchBellSchedule(d1).catch(() => undefined),
+      fetchBellSchedule(dPrev).catch(() => undefined),
     ]);
 
     const snapshot: WidgetSnapshot = {
@@ -101,6 +104,7 @@ export async function loadWidgetSnapshot(useCache = false): Promise<WidgetSnapsh
       days: [
         buildDay(profile, week, d0, pairTimeMap(bells0)),
         buildDay(profile, week, d1, pairTimeMap(bells1)),
+        buildDay(profile, week, dPrev, pairTimeMap(bellsPrev)),
       ],
       fetchedAt: Date.now(),
     };

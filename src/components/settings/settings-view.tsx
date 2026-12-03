@@ -14,6 +14,11 @@ import { useSelectedGroup } from '@/hooks/use-selected-group';
 import { useSubgroup } from '@/hooks/use-subgroup';
 import { useMyTeacher, useUserRole } from '@/hooks/use-user';
 import { useTheme } from '@/hooks/use-theme';
+import {
+  disableScheduleNotification,
+  enableScheduleNotification,
+  readScheduleNotificationEnabled,
+} from '@/notifications/schedule-notification';
 import { refreshScheduleWidget } from '@/widgets/widget-refresh';
 import { WIDGET_NAME } from '@/widgets/schedule-widget';
 
@@ -89,6 +94,9 @@ export function SettingsView() {
 
         {/* Виджет на рабочем столе (Android) — работает для обеих ролей */}
         {process.env.EXPO_OS === 'android' && <AddWidgetRow />}
+
+        {/* Постоянное уведомление с расписанием (Android) */}
+        {process.env.EXPO_OS === 'android' && <ScheduleNotificationToggle />}
 
         {/* Уведомления */}
         <View style={styles.section}>
@@ -252,6 +260,54 @@ function AddWidgetRow() {
       }
       onPress={() => void requestPin()}
     />
+  );
+}
+
+/** Тумблер постоянного уведомления с расписанием (foreground service) */
+function ScheduleNotificationToggle() {
+  const theme = useTheme();
+  const [state, setState] = useState<'off' | 'on' | 'denied'>(
+    readScheduleNotificationEnabled() ? 'on' : 'off',
+  );
+
+  async function toggle(value: boolean) {
+    if (value) {
+      const ok = await enableScheduleNotification();
+      setState(ok ? 'on' : 'denied');
+      return;
+    }
+    await disableScheduleNotification();
+    setState('off');
+  }
+
+  const subtitle =
+    state === 'denied'
+      ? 'Разрешение на уведомления не выдано'
+      : state === 'on'
+        ? 'Пары на выбранный день в шторке · кнопки Сегодня · Завтра · Вчера'
+        : 'Постоянное уведомление с парами и кнопками смены дня';
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+        УВЕДОМЛЕНИЕ С РАСПИСАНИЕМ
+      </ThemedText>
+      <ThemedView
+        type={state === 'on' ? 'backgroundSelected' : 'backgroundElement'}
+        style={styles.row}>
+        <View style={styles.rowText}>
+          <ThemedText type="default">Показывать расписание</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {subtitle}
+          </ThemedText>
+        </View>
+        <Switch
+          value={state === 'on'}
+          onValueChange={(value) => void toggle(value)}
+          thumbColor={state === 'on' ? theme.text : undefined}
+        />
+      </ThemedView>
+    </View>
   );
 }
 
