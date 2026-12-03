@@ -16,7 +16,13 @@
       "distribution": "internal",
       "channel": "preview",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "buildArchs": [
+          "arm64-v8a"
+        ]
+      },
+      "env": {
+        "EAS_USE_CACHE": "1"
       }
     },
     "production": {
