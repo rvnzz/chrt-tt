@@ -22,7 +22,9 @@
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_SPECIAL_USE"
+        "FOREGROUND_SERVICE_SPECIAL_USE",
+        "RECEIVE_BOOT_COMPLETED",
+        "POST_NOTIFICATIONS"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -89,7 +91,6 @@
           }
         }
       ],
-      "./plugins/notifee-foreground-service",
       [
         "expo-splash-screen",
         {

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строка пары: № · время · предмет · кабинет, под ними мета -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pair_card"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:background="@drawable/schedule_notif_row"
+  android:paddingLeft="9dp"
+  android:paddingRight="9dp"
+  android:paddingTop="4dp"
+  android:paddingBottom="4dp"
+  android:layout_marginBottom="4dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <TextView
+      android:id="@+id/pair_number"
+      android:layout_width="18dp"
+      android:layout_height="wrap_content"
+      android:textSize="11sp"
+      android:textStyle="bold"
+      android:textColor="#7FB2F2" />
+
+    <TextView
+      android:id="@+id/pair_time"
+      android:layout_width="76dp"
+      android:layout_height="wrap_content"
+      android:textSize="10sp"
+      android:textColor="#8FD6A0"
+      android:maxLines="1" />
+
+    <TextView
+      android:id="@+id/pair_subject"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:textSize="11sp"
+      android:textColor="#E9EBEE"
+      android:maxLines="1"
+      android:ellipsize="end" />
+
+    <TextView
+      android:id="@+id/pair_room"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginLeft="6dp"
+      android:textSize="10sp"
+      android:textStyle="bold"
+      android:textColor="#8FD6A0"
+      android:maxLines="1" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/pair_meta"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="1dp"
+    android:layout_marginLeft="94dp"
+    android:textSize="9sp"
+    android:textColor="#8A929B"
+    android:maxLines="1"
+    android:ellipsize="end" />
+</LinearLayout>

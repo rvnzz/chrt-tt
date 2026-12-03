@@ -1,49 +1,45 @@
 /**
- * Постоянное уведомление с расписанием (Android, foreground service через notifee).
+ * Постоянное уведомление с расписанием (Android).
  *
- * Развёрнутое уведомление: пары на выбранный день в стиле Inbox (каждая пара —
- * строка, текущая помечена «▶») + быстрые действия «Сегодня | Завтра | Вчера».
- * Живёт всегда, пока включено в настройках: не убирается свайпом, не умирает
- * с приложением. После перезагрузки телефона восстанавливается при следующем
- * открытии приложения.
+ * Нативный слой — local Expo module `modules/schedule-notification`:
+ * foreground service с кастомными RemoteViews (стиль виджета: тёмная карточка,
+ * подсветка текущей пары, кнопки «Сегодня | Завтра | Вчера»). JS передаёт
+ * контент (пары на 3 дня), переключение дня обрабатывается нативно.
  *
- * BigPicture-карточка не используется: большой битмап не пролезает через Binder
- * на части прошивок (MIUI/HyperOS — "Could not copy bitmap to parcel blob").
+ * BigPicture/битмапы не используются — кастомные RemoteViews не проходят
+ * через Binder как картинка и не упираются в лимиты прошивок.
  *
- * Требует нативной пересборки (FOREGROUND_SERVICE + specialUse в манифесте —
- * см. plugins/notifee-foreground-service.ts).
+ * Требует нативной пересборки.
  */
-import notifee, {
-  AndroidImportance,
-  AndroidStyle,
-  AuthorizationStatus,
-  EventType,
-} from '@notifee/react-native';
+import { requireNativeModule } from 'expo-modules-core';
+import * as Notifications from 'expo-notifications';
 
 import { storage } from '@/utils/storage';
 import { loadWidgetSnapshot } from '@/widgets/widget-data';
+import { formatDate } from '@/utils/date';
 import type { WidgetDay, WidgetSnapshot } from '@/widgets/schedule-widget';
-import { formatDate, todayISO } from '@/utils/date';
 
 const ENABLED_KEY = 'notifications.scheduleEnabled';
 const DAY_KEY = 'notification.shownDay'; // -1 = вчера, 0 = сегодня, 1 = завтра
-const CHANNEL_ID = 'schedule';
-const NOTIFICATION_ID = 'schedule-notification';
 
-/** Смещения дня для кнопок уведомления */
 export type ScheduleNotificationDay = -1 | 0 | 1;
 
-const DAY_LABELS: Record<ScheduleNotificationDay, string> = {
-  [-1]: 'Вчера',
-  0: 'Сегодня',
-  1: 'Завтра',
+const ScheduleNotificationModule = requireNativeModule('ScheduleNotification') as {
+  update(payload: {
+    enabled: boolean;
+    day: number;
+    days: { title: string; dateLabel: string; published: boolean; pairs: NotificationPair[] }[];
+  }): Promise<void>;
+  disable(): Promise<void>;
 };
 
-const DAY_ACTIONS: { title: string; id: string; day: ScheduleNotificationDay }[] = [
-  { title: 'Сегодня', id: 'day_today', day: 0 },
-  { title: 'Завтра', id: 'day_tomorrow', day: 1 },
-  { title: 'Вчера', id: 'day_yesterday', day: -1 },
-];
+type NotificationPair = {
+  n: number;
+  time: string;
+  subject: string;
+  room: string;
+  meta: string;
+};
 
 function readDay(): ScheduleNotificationDay {
   try {
@@ -54,7 +50,7 @@ function readDay(): ScheduleNotificationDay {
   }
 }
 
-function readEnabled(): boolean {
+export function readScheduleNotificationEnabled(): boolean {
   try {
     return storage.get<boolean>(ENABLED_KEY, false) === true;
   } catch {
@@ -62,132 +58,63 @@ function readEnabled(): boolean {
   }
 }
 
-export function readScheduleNotificationEnabled(): boolean {
-  return readEnabled();
-}
+/** Контент трёх дней (индексы как в снапшоте: 0=сегодня, 1=завтра, 2=вчера) */
+function buildPayload(snapshot: WidgetSnapshot, day: ScheduleNotificationDay) {
+  const titles: Record<number, string> = { 0: 'Сегодня', 1: 'Завтра', 2: 'Вчера' };
 
-function ensureChannel(): Promise<void> {
-  return notifee.createChannel({
-    id: CHANNEL_ID,
-    name: 'Расписание',
-    description: 'Постоянное уведомление с парами на выбранный день',
-    importance: AndroidImportance.DEFAULT,
-    vibration: false,
-    sound: undefined,
-  }).then(() => undefined);
-}
-
-function timeToMinutes(time: string): number | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
-  if (!match) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-/** «Минуты с полуночи» — только если показываем сегодня */
-function nowMinutesForDay(day: WidgetDay | undefined): number | null {
-  if (!day || day.date !== todayISO()) return null;
-  const now = new Date();
-  return now.getHours() * 60 + now.getMinutes();
-}
-
-function plural(count: number): string {
-  if (count === 1) return 'пара';
-  if (count < 5) return 'пары';
-  return 'пар';
-}
-
-function buildNotification(
-  snapshot: WidgetSnapshot,
-  day: ScheduleNotificationDay,
-): Parameters<typeof notifee.displayNotification>[0] {
-  const index = day === -1 ? 2 : day;
-  const widgetDay = snapshot.days[index];
-  const title = widgetDay
-    ? `${DAY_LABELS[day]} · ${formatDate(widgetDay.date)}`
-    : DAY_LABELS[day];
-
-  const pairs = widgetDay?.pairs ?? [];
-  const published = widgetDay?.published !== false;
-  const minutes = nowMinutesForDay(widgetDay);
-
-  const current = pairs.find((pair) => {
-    const start = timeToMinutes(pair.start);
-    const end = timeToMinutes(pair.end);
-    return minutes != null && start != null && end != null && minutes >= start && minutes < end;
+  const days = [0, 1, 2].map((index) => {
+    const widgetDay: WidgetDay | undefined = snapshot.days[index];
+    return {
+      title: widgetDay ? `${titles[index]} · ${formatDate(widgetDay.date)}` : titles[index],
+      dateLabel: titles[index],
+      published: widgetDay?.published !== false,
+      pairs:
+        widgetDay?.pairs.slice(0, 10).map((pair) => ({
+          n: pair.n,
+          time: pair.start && pair.end ? `${pair.start}–${pair.end}` : `№${pair.n}`,
+          subject: pair.subject,
+          room: pair.room,
+          meta: pair.meta,
+        })) ?? [],
+    };
   });
 
-  const body = !published
-    ? 'Расписание не опубликовано'
-    : current
-      ? `Идёт ${current.n} пара · до ${current.end}`
-      : pairs.length > 0
-        ? `${pairs.length} ${plural(pairs.length)}`
-        : 'Занятий нет';
-
-  // Inbox: каждая пара — строка, текущая помечена ▶
-  const lines = !published
-    ? ['Расписание не опубликовано']
-    : pairs.length === 0
-      ? ['Занятий нет']
-      : pairs.slice(0, 7).map((pair) => {
-          const isCurrent =
-            current != null && current.n === pair.n && current.start === pair.start;
-          return (
-            (isCurrent ? '▶ ' : '') +
-            `${pair.n}. ${pair.start || '—'}–${pair.end || '—'} ${pair.subject}` +
-            (pair.room ? ` · ${pair.room}` : '')
-          );
-        });
-
-  return {
-    id: NOTIFICATION_ID,
-    title,
-    body,
-    android: {
-      channelId: CHANNEL_ID,
-      ongoing: true,
-      asForegroundService: true,
-      color: '#208AEF',
-      actions: DAY_ACTIONS.map((action) => ({
-        title: action.title,
-        pressAction: { id: action.id },
-      })),
-      style: {
-        type: AndroidStyle.INBOX,
-        title: published && pairs.length > 0 ? `${pairs.length} ${plural(pairs.length)}` : undefined,
-        lines,
-      },
-    },
-  };
+  return { enabled: true, day, days };
 }
 
-/** Показ/обновление уведомления (тот же id → сервис не перезапускается) */
+/** Показ/обновление уведомления (если включено) */
 export async function updateScheduleNotification(): Promise<void> {
-  if (!readEnabled()) return;
+  if (!readScheduleNotificationEnabled()) return;
 
   const snapshot = await loadWidgetSnapshot(true);
   const day = readDay();
 
   try {
-    await notifee.displayNotification(buildNotification(snapshot, day));
+    await ScheduleNotificationModule.update(buildPayload(snapshot, day));
   } catch (error) {
     console.warn('[notify] не удалось показать уведомление:', error);
   }
 }
 
-/** Включить: разрешение + канал + запуск FGS. false — если разрешение не дали */
+/** Включить: разрешение + запуск сервиса с контентом. false — если не дали разрешение */
 export async function enableScheduleNotification(): Promise<boolean> {
-  const settings = await notifee.requestPermission();
+  const permissions = await Notifications.requestPermissionsAsync();
   const granted =
-    settings.authorizationStatus === AuthorizationStatus.AUTHORIZED ||
-    settings.authorizationStatus === AuthorizationStatus.PROVISIONAL;
+    permissions.granted ||
+    permissions.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
   if (!granted) {
     return false;
   }
 
-  await ensureChannel();
   storage.set(ENABLED_KEY, true);
-  await updateScheduleNotification();
+  const snapshot = await loadWidgetSnapshot(true);
+  try {
+    await ScheduleNotificationModule.update(buildPayload(snapshot, readDay()));
+  } catch (error) {
+    console.warn('[notify] не удалось включить уведомление:', error);
+    storage.set(ENABLED_KEY, false);
+    return false;
+  }
   return true;
 }
 
@@ -195,64 +122,18 @@ export async function enableScheduleNotification(): Promise<boolean> {
 export async function disableScheduleNotification(): Promise<void> {
   storage.set(ENABLED_KEY, false);
   try {
-    await notifee.stopForegroundService();
-    await notifee.cancelNotification(NOTIFICATION_ID);
+    await ScheduleNotificationModule.disable();
   } catch (error) {
-    console.warn('[notify] не удалось остановить сервис:', error);
+    console.warn('[notify] не удалось выключить уведомление:', error);
   }
 }
 
 /**
  * Восстановление после перезагрузки телефона / смерти процесса:
- * вызывается при открытии приложения — если включено, сервис поднимется заново.
+ * вызывается при открытии приложения — сервис поднимется, если включено.
+ * (После перезагрузки сервис также поднимается нативным BOOT_COMPLETED-ресивером.)
  */
 export async function restoreScheduleNotification(): Promise<void> {
-  if (!readEnabled()) return;
-  await ensureChannel();
+  if (!readScheduleNotificationEnabled()) return;
   await updateScheduleNotification();
-}
-
-let eventHandlersRegistered = false;
-
-async function handleEvent({
-  type,
-  detail,
-}: {
-  type: EventType;
-  detail: { pressAction?: { id?: string } };
-}) {
-  if (type !== EventType.ACTION_PRESS) return;
-
-  const action = DAY_ACTIONS.find((a) => a.id === detail.pressAction?.id);
-  if (!action) return;
-
-  try {
-    storage.set(DAY_KEY, action.day);
-    await updateScheduleNotification();
-  } catch (error) {
-    console.warn('[notify] не удалось переключить день:', error);
-  }
-}
-
-/**
- * Регистрация foreground-service раннера. Вызывается в index.js как можно раньше
- * (до expo-router/entry) — при повторном displayNotification сервис обновляется,
- * а не перезапускается.
- */
-export function registerScheduleNotificationService(): void {
-  notifee.registerForegroundService((notification) => {
-    if (!eventHandlersRegistered) {
-      eventHandlersRegistered = true;
-      void notifee.onForegroundEvent(handleEvent);
-    }
-    void notification;
-    // Живёт, пока не вызовут stopForegroundService (отключение в настройках)
-    return new Promise(() => {});
-  });
-
-  // Действия из уведомления, когда приложение свёрнуто: notifee доставит
-  // событие в background-обработчик (headless JS)
-  void notifee.onBackgroundEvent(async ({ type, detail }) => {
-    await handleEvent({ type, detail: detail as { pressAction?: { id?: string } } });
-  });
 }
