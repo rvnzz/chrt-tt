@@ -24,7 +24,12 @@ const DAY_KEY = 'notification.shownDay'; // -1 = вчера, 0 = сегодня,
 
 export type ScheduleNotificationDay = -1 | 0 | 1;
 
-const ScheduleNotificationModule = requireNativeModule('ScheduleNotification') as {
+/**
+ * Важно: реестр Expo Modules v2 регистрирует локальные модули по имени
+ * КЛАССА (дамп globalThis.expo.modules даёт ключ 'ScheduleNotificationModule'),
+ * а не по значению Name(...) в ModuleDefinition.
+ */
+const ScheduleNotificationModule = requireNativeModule('ScheduleNotificationModule') as {
   update(payload: {
     enabled: boolean;
     day: number;

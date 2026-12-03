@@ -1,0 +1,60 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:1:1-28:12
+INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:1:1-28:12
+	package
+		INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:3:3-79
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:3:20-76
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:4:3-75
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:4:20-72
+application
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:6:3-27:17
+service#expo.modules.schedulenotification.ScheduleNotificationService
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:8:5-15:15
+	android:exported
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:10:7-31
+	android:foregroundServiceType
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:11:7-49
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:9:7-83
+property#android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:12:7-14:131
+	android:value
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:14:9-128
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:13:9-68
+receiver#expo.modules.schedulenotification.ScheduleNotificationActionsReceiver
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:18:5-26:16
+	android:exported
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:20:7-31
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:19:7-91
+intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.MY_PACKAGE_REPLACED+action:name:expo.modules.schedulenotification.SWITCH_DAY
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:21:7-25:23
+action#expo.modules.schedulenotification.SWITCH_DAY
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:22:9-79
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:22:17-76
+action#android.intent.action.BOOT_COMPLETED
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:23:9-71
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:23:17-68
+action#android.intent.action.MY_PACKAGE_REPLACED
+ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:24:9-76
+	android:name
+		ADDED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:24:17-73
+uses-sdk
+INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml
+INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml

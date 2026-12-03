@@ -1,0 +1,56 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="expo.modules.schedulenotification" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+6
+7    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+7-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:3:3-79
+7-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:3:20-76
+8    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+8-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:4:3-75
+8-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:4:20-72
+9
+10    <application>
+10-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:6:3-27:17
+11
+12        <!-- Постоянное уведомление с расписанием (RemoteViews + FGS specialUse) -->
+13        <service
+13-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:8:5-15:15
+14            android:name="expo.modules.schedulenotification.ScheduleNotificationService"
+14-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:9:7-83
+15            android:exported="false"
+15-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:10:7-31
+16            android:foregroundServiceType="specialUse" >
+16-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:11:7-49
+17            <property
+17-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:12:7-14:131
+18                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+18-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:13:9-68
+19                android:value="Постоянное уведомление с расписанием занятий: отображение пар на выбранный день по запросу пользователя" />
+19-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:14:9-128
+20        </service>
+21
+22        <!-- Переключение дня кнопками в уведомлении + восстановление после перезагрузки -->
+23        <receiver
+23-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:18:5-26:16
+24            android:name="expo.modules.schedulenotification.ScheduleNotificationActionsReceiver"
+24-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:19:7-91
+25            android:exported="false" >
+25-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:20:7-31
+26            <intent-filter>
+26-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:21:7-25:23
+27                <action android:name="expo.modules.schedulenotification.SWITCH_DAY" />
+27-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:22:9-79
+27-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:22:17-76
+28                <action android:name="android.intent.action.BOOT_COMPLETED" />
+28-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:23:9-71
+28-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:23:17-68
+29                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+29-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:24:9-76
+29-->/home/rzzx/dev/chrt-tt/modules/schedule-notification/android/src/main/AndroidManifest.xml:24:17-73
+30            </intent-filter>
+31        </receiver>
+32    </application>
+33
+34</manifest>

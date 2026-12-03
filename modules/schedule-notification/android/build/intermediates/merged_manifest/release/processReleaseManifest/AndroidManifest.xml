@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="expo.modules.schedulenotification" >
+
+    <uses-sdk android:minSdkVersion="24" />
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+
+        <!-- Постоянное уведомление с расписанием (RemoteViews + FGS specialUse) -->
+        <service
+            android:name="expo.modules.schedulenotification.ScheduleNotificationService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Постоянное уведомление с расписанием занятий: отображение пар на выбранный день по запросу пользователя" />
+        </service>
+
+        <!-- Переключение дня кнопками в уведомлении + восстановление после перезагрузки -->
+        <receiver
+            android:name="expo.modules.schedulenotification.ScheduleNotificationActionsReceiver"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="expo.modules.schedulenotification.SWITCH_DAY" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>
