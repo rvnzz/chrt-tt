@@ -1,4 +1,5 @@
 import { withDangerousMod, type ConfigPlugin } from 'expo/config-plugins';
+/// <reference types="node" />
 import fs from 'fs';
 import path from 'path';
 
