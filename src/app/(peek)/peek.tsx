@@ -1,124 +1,86 @@
-import { Stack } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Link } from 'expo-router';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useState } from 'react';
 
-import { collectDays, collectGroupWeek } from '@/api/derive';
-import { pairTimeMap } from '@/api/bells';
-import { GroupPickerList, type GroupOption } from '@/components/schedule/group-picker-list';
-import { PairCard } from '@/components/schedule/pair-card';
-import { WeekNav } from '@/components/schedule/week-nav';
+import { collectGroups } from '@/api/derive';
+import { BUILDING_SHORT } from '@/components/schedule/group-picker-list';
 import { EmptyState, PairSkeleton } from '@/components/schedule/states';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { usePreviewGroup } from '@/hooks/use-preview-group';
-import { useBellMap } from '@/hooks/use-bells';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useWeek } from '@/hooks/use-week';
-import { avoidSunday, formatDate, todayISO, weekdayFull } from '@/utils/date';
+import { todayISO } from '@/utils/date';
 import { HeadTitle } from '@/components/head-title';
 
-/** Таб «Просмотр»: недельное расписание другой группы (без дневного режима). */
-export default function PeekScreen() {
-  const [preview, setPreview] = usePreviewGroup();
-  const [showPicker, setShowPicker] = useState(false);
+type GroupOption = ReturnType<typeof collectGroups>[number];
 
-  const [rawAnchor, setRawAnchor] = useState(todayISO());
-  const anchor = avoidSunday(rawAnchor);
-  const week = useWeek(anchor);
+/** Таб «Группы»: список всех групп — как табы «Преподаватели» и «Кабинеты». */
+export default function GroupsTabScreen() {
+  const theme = useTheme();
+  const week = useWeek(todayISO());
+  const [query, setQuery] = useState('');
 
-  const days = week.data ? collectDays(week.data) : [];
-  const bellMap = useBellMap(days.map((day) => day.date));
-  const weekPairs = week.data && preview ? collectGroupWeek(week.data, preview) : [];
-
-  function pick(group: GroupOption) {
-    setPreview(group);
-    setShowPicker(false);
-  }
-
-  if (showPicker || !preview) {
-    return (
-      <ThemedView style={styles.flex}>
-        <Stack.Screen options={{ title: 'Просмотр группы' }} />
-        <ThemedText type="small" themeColor="textSecondary" style={styles.pickHint}>
-          Выберите группу — её расписание покажется здесь на всю неделю.
-        </ThemedText>
-        <GroupPickerList
-          selectedId={preview?.id}
-          onSelect={(group) => {
-            pick(group);
-            setPreview(group);
-            setShowPicker(false);
-          }}
-        />
-      </ThemedView>
-    );
-  }
+  const groups = week.data ? collectGroups(week.data) : [];
+  const filtered = groups.filter((group) => group.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <ThemedView style={styles.flex}>
-      <HeadTitle title={ preview ? `Расписание ЧРТ — ${preview.name}` : 'Группы — Расписание ЧРТ' } />
-      <Stack.Screen options={{ title: preview.name }} />
-
-
-      {/* Хедер: сменить группу + навигация недель */}
-      <View style={[styles.contentWidth, styles.header]}>
-        <Pressable
-          onPress={() => setShowPicker(true)}
-          style={({ pressed }) => [pressed && styles.pressed, styles.changeButton]}>
-          <ThemedText type="smallBold">Сменить группу</ThemedText>
-        </Pressable>
-
-        <WeekNav date={rawAnchor} onChange={setRawAnchor} week={week.data} />
-      </View>
-
-      {/* Неделя по дням */}
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[styles.scrollContent, styles.contentWidth]}
+      <HeadTitle title={ 'Группы — Расписание ЧРТ' } />
+      <FlatList
+        data={filtered}
+        keyExtractor={(group) => String(group.id)}
+        contentContainerStyle={[styles.listContent, styles.contentWidth]}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={
-          <RefreshControl refreshing={week.isFetching && week.data != null} onRefresh={() => week.refetch()} />
-        }>
-        {week.isLoading ? (
-          <>
-            <PairSkeleton />
-            <PairSkeleton />
-            <PairSkeleton />
-          </>
-        ) : week.isError ? (
-          <EmptyState
-            emoji="📡"
-            title="Не удалось загрузить расписание"
-            description="Проверьте подключение к сети и попробуйте снова."
-            actionLabel="Повторить"
-            onAction={() => week.refetch()}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        ListHeaderComponent={
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Поиск группы…"
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="characters"
+            style={[styles.search, { backgroundColor: theme.backgroundElement, color: theme.text }]}
           />
-        ) : (
-          weekPairs.map((day) => (
-            <View key={day.date} style={styles.weekSection}>
-              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.dayHeader}>
-                {weekdayFull(day.date)}, {formatDate(day.date)}
-              </ThemedText>
-              <View style={styles.list}>
-                {day.pairs.length > 0 ? (
-                  day.pairs.map((pair) => (
-                    <PairCard
-                      key={pair.number}
-                      pair={pair}
-                      time={pairTimeMap(bellMap.get(day.date)).get(pair.number)}
-                    />
-                  ))
-                ) : (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Занятий нет
-                  </ThemedText>
-                )}
-              </View>
+        }
+        ListEmptyComponent={
+          week.isLoading ? (
+            <View style={styles.list}>
+              <PairSkeleton />
+              <PairSkeleton />
             </View>
-          ))
-        )}
-      </ScrollView>
+          ) : week.isError ? (
+            <EmptyState
+              emoji="📡"
+              title="Не удалось загрузить список групп"
+              actionLabel="Повторить"
+              onAction={() => week.refetch()}
+            />
+          ) : (
+            <EmptyState emoji="🔍" title="Ничего не найдено" description="Попробуйте изменить запрос." />
+          )
+        }
+        renderItem={({ item }) => <GroupRow group={item} />}
+      />
     </ThemedView>
+  );
+}
+
+function GroupRow({ group }: { group: GroupOption }) {
+  return (
+    <Link href={{ pathname: '/g/[id]', params: { id: group.id, name: group.name } }} asChild>
+      <Pressable style={({ pressed }) => pressed && styles.pressed}>
+        <ThemedView type="backgroundElement" style={styles.row}>
+          <ThemedText type="default">
+            {group.name}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            {BUILDING_SHORT[group.building_slug] ?? group.building_name} · {group.course_number} курс
+          </ThemedText>
+        </ThemedView>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -131,36 +93,27 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
   },
-  header: {
-    gap: Spacing.two,
+  listContent: {
     padding: Spacing.three,
-    paddingBottom: Spacing.two,
-  },
-  changeButton: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one + 2,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-  },
-  pickHint: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two + Spacing.one,
-  },
-  scrollContent: {
-    padding: Spacing.three,
-    paddingTop: Spacing.two,
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.four,
-  },
-  weekSection: {
     gap: Spacing.two,
-  },
-  dayHeader: {
-    marginLeft: Spacing.one,
   },
   list: {
     gap: Spacing.two,
+  },
+  search: {
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two + 2,
+    fontSize: 16,
+    marginBottom: Spacing.one,
+  },
+  row: {
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two + 2,
+    gap: 2,
   },
   pressed: {
     opacity: 0.6,

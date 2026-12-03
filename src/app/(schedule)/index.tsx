@@ -1,8 +1,7 @@
-import { Stack, useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Stack } from 'expo-router';
+import { StyleSheet } from 'react-native';
 import { useEffect } from 'react';
 
-import { SettingsIcon } from '@/components/settings-icon';
 import { RoleFlow } from '@/components/onboarding/role-flow';
 import { ScheduleDayView } from '@/components/schedule/schedule-day-view';
 import { ThemedView } from '@/components/themed-view';
@@ -12,7 +11,6 @@ import { HeadTitle } from '@/components/head-title';
 import { refreshScheduleWidget } from '@/widgets/widget-refresh';
 
 export default function ScheduleScreen() {
-  const router = useRouter();
   const [role] = useUserRole();
   const [group] = useSelectedGroup();
   const [myTeacher] = useMyTeacher();
@@ -38,27 +36,11 @@ export default function ScheduleScreen() {
   }
 
   const isTeacher = role === 'teacher';
-  // На Android таба «Настройки» нет — доступ через иконку в шапке (сверху справа)
-  const showSettingsIcon = process.env.EXPO_OS === 'android';
-  const settingsHref = showSettingsIcon ? '/settings-modal' : null;
 
   return (
     <ThemedView style={styles.flex}>
       <Stack.Screen
-        options={{
-          title: isTeacher ? myTeacher!.name : group!.name,
-          headerRight:
-            showSettingsIcon === false || !settingsHref
-              ? undefined
-              : () => (
-                  <Pressable
-                    onPress={() => router.push(settingsHref)}
-                    hitSlop={10}
-                    style={({ pressed }) => pressed && styles.pressed}>
-                    <SettingsIcon />
-                  </Pressable>
-                ),
-        }}
+        options={{ title: isTeacher ? myTeacher!.name : group!.name }}
       />
 
       <HeadTitle
@@ -77,8 +59,5 @@ export default function ScheduleScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

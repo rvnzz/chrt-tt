@@ -21,7 +21,9 @@ const BUILDING_SHORT: Record<string, string> = {
   fulltime: 'Очное',
   parttime: 'Заочное',
   parttimefulltime: 'Очно-заочное',
-};
+} as const;
+
+export { BUILDING_SHORT };
 
 export function GroupPickerList({ selectedId, onSelect }: GroupPickerListProps) {
   const theme = useTheme();
