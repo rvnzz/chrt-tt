@@ -91,6 +91,7 @@
           }
         }
       ],
+      "./plugins/keep-expo-package-list",
       [
         "expo-splash-screen",
         {
