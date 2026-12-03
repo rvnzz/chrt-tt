@@ -77,7 +77,6 @@ export function SettingsView() {
               onPress={() => router.push('/groups')}
             />
             <SubgroupPicker />
-            {process.env.EXPO_OS === 'android' && <AddWidgetRow />}
           </>
         ) : (
           <Row
@@ -87,6 +86,9 @@ export function SettingsView() {
             onPress={() => router.push('/pick-teacher')}
           />
         )}
+
+        {/* Виджет на рабочем столе (Android) — работает для обеих ролей */}
+        {process.env.EXPO_OS === 'android' && <AddWidgetRow />}
 
         {/* Уведомления */}
         <View style={styles.section}>
