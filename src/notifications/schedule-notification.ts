@@ -160,7 +160,15 @@ export async function updateScheduleNotification(): Promise<void> {
   try {
     await notifee.displayNotification(notification);
   } catch (error) {
-    console.warn('[notify] не удалось показать уведомление:', error);
+    // Картинка может не пролезть через Binder на некоторых прошивках (MIUI/HyperOS):
+    // пере-показываем текстовым стилем с тем же id
+    console.warn('[notify] показ с картинкой не удался, откат на текст:', error);
+    delete notification.android!.style;
+    try {
+      await notifee.displayNotification(notification);
+    } catch (error2) {
+      console.warn('[notify] не удалось показать уведомление:', error2);
+    }
   }
 }
 

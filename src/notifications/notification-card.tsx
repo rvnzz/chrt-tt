@@ -55,6 +55,9 @@ export function ScheduleNotificationCapture() {
           format: 'png',
           quality: 1,
           result: 'tmpfile',
+          // Ресайз до половины: сырой битмап должен пролезть в Binder
+          // (~540×700×4 ≈ 1.5 МБ вместо ~6 МБ; MIUI/HyperOS режут крупные blob'ы)
+          width: 540,
         });
         scheduleCardStore.complete(path);
       } catch (error) {
@@ -107,7 +110,7 @@ function ScheduleCard({
 
       {day && day.pairs.length > 0 ? (
         <View>
-          {day.pairs.slice(0, 8).map((pair, index) => {
+          {day.pairs.slice(0, 5).map((pair, index) => {
             const start = parseTimeToMinutes(pair.start);
             const end = parseTimeToMinutes(pair.end);
             const isCurrent =
@@ -129,8 +132,8 @@ function ScheduleCard({
               />
             );
           })}
-          {day.pairs.length > 8 && (
-            <Text style={styles.more}>+{day.pairs.length - 8} пар ещё</Text>
+          {day.pairs.length > 5 && (
+            <Text style={styles.more}>+{day.pairs.length - 5} пар ещё</Text>
           )}
         </View>
       ) : (
