@@ -1,10 +1,14 @@
 /**
  * Постоянное уведомление с расписанием (Android, foreground service через notifee).
  *
- * Развёрнутое уведомление: пары на выбранный день текстом + быстрые действия
- * «Сегодня | Завтра | Вчера». Живёт всегда, пока включено в настройках:
- * не убирается свайпом, не умирает с приложением. После перезагрузки телефона
- * восстанавливается при следующем открытии приложения.
+ * Развёрнутое уведомление: пары на выбранный день в стиле Inbox (каждая пара —
+ * строка, текущая помечена «▶») + быстрые действия «Сегодня | Завтра | Вчера».
+ * Живёт всегда, пока включено в настройках: не убирается свайпом, не умирает
+ * с приложением. После перезагрузки телефона восстанавливается при следующем
+ * открытии приложения.
+ *
+ * BigPicture-карточка не используется: большой битмап не пролезает через Binder
+ * на части прошивок (MIUI/HyperOS — "Could not copy bitmap to parcel blob").
  *
  * Требует нативной пересборки (FOREGROUND_SERVICE + specialUse в манифесте —
  * см. plugins/notifee-foreground-service.ts).
@@ -19,8 +23,7 @@ import notifee, {
 import { storage } from '@/utils/storage';
 import { loadWidgetSnapshot } from '@/widgets/widget-data';
 import type { WidgetDay, WidgetSnapshot } from '@/widgets/schedule-widget';
-import { formatDate } from '@/utils/date';
-import { scheduleCardStore } from '@/notifications/notification-image';
+import { formatDate, todayISO } from '@/utils/date';
 
 const ENABLED_KEY = 'notifications.scheduleEnabled';
 const DAY_KEY = 'notification.shownDay'; // -1 = вчера, 0 = сегодня, 1 = завтра
@@ -74,38 +77,67 @@ function ensureChannel(): Promise<void> {
   }).then(() => undefined);
 }
 
-/** Текст пар для разворачиваемого уведомления */
-function scheduleText(day: WidgetDay | undefined): string {
-  if (!day) return 'Нет данных — откройте приложение';
-  if (day.published === false) return 'Расписание не опубликовано';
-  if (day.pairs.length === 0) return 'Занятий нет';
-
-  return day.pairs
-    .slice(0, 10)
-    .map(
-      (pair) =>
-        `${pair.n}. ${pair.start || '—'}–${pair.end || '—'} ${pair.subject}` +
-        (pair.room ? ` · ${pair.room}` : ''),
-    )
-    .join('\n');
+function timeToMinutes(time: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
 }
 
-function buildNotificationBase(
+/** «Минуты с полуночи» — только если показываем сегодня */
+function nowMinutesForDay(day: WidgetDay | undefined): number | null {
+  if (!day || day.date !== todayISO()) return null;
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+function plural(count: number): string {
+  if (count === 1) return 'пара';
+  if (count < 5) return 'пары';
+  return 'пар';
+}
+
+function buildNotification(
   snapshot: WidgetSnapshot,
   day: ScheduleNotificationDay,
-): NotifeeNotification {
+): Parameters<typeof notifee.displayNotification>[0] {
   const index = day === -1 ? 2 : day;
   const widgetDay = snapshot.days[index];
   const title = widgetDay
     ? `${DAY_LABELS[day]} · ${formatDate(widgetDay.date)}`
     : DAY_LABELS[day];
 
-  const text = scheduleText(widgetDay);
-  const pairsCount = widgetDay?.pairs.length ?? 0;
-  const body =
-    widgetDay && pairsCount > 0
-      ? `${pairsCount} ${pairsCount === 1 ? 'пара' : pairsCount < 5 ? 'пары' : 'пар'}`
-      : text;
+  const pairs = widgetDay?.pairs ?? [];
+  const published = widgetDay?.published !== false;
+  const minutes = nowMinutesForDay(widgetDay);
+
+  const current = pairs.find((pair) => {
+    const start = timeToMinutes(pair.start);
+    const end = timeToMinutes(pair.end);
+    return minutes != null && start != null && end != null && minutes >= start && minutes < end;
+  });
+
+  const body = !published
+    ? 'Расписание не опубликовано'
+    : current
+      ? `Идёт ${current.n} пара · до ${current.end}`
+      : pairs.length > 0
+        ? `${pairs.length} ${plural(pairs.length)}`
+        : 'Занятий нет';
+
+  // Inbox: каждая пара — строка, текущая помечена ▶
+  const lines = !published
+    ? ['Расписание не опубликовано']
+    : pairs.length === 0
+      ? ['Занятий нет']
+      : pairs.slice(0, 7).map((pair) => {
+          const isCurrent =
+            current != null && current.n === pair.n && current.start === pair.start;
+          return (
+            (isCurrent ? '▶ ' : '') +
+            `${pair.n}. ${pair.start || '—'}–${pair.end || '—'} ${pair.subject}` +
+            (pair.room ? ` · ${pair.room}` : '')
+          );
+        });
 
   return {
     id: NOTIFICATION_ID,
@@ -121,54 +153,25 @@ function buildNotificationBase(
         pressAction: { id: action.id },
       })),
       style: {
-        type: AndroidStyle.BIGTEXT,
-        text,
+        type: AndroidStyle.INBOX,
+        title: published && pairs.length > 0 ? `${pairs.length} ${plural(pairs.length)}` : undefined,
+        lines,
       },
     },
   };
 }
 
-type NotifeeNotification = Parameters<typeof notifee.displayNotification>[0];
-
-/** Показ/обновление уведомления (тот же id → сервис не перезапускается).
- *  Красивый режим: скрытая карточка снимается в PNG → BigPicture;
- *  если UI приложения не жив (снять не получилось) — текстовый стиль. */
+/** Показ/обновление уведомления (тот же id → сервис не перезапускается) */
 export async function updateScheduleNotification(): Promise<void> {
   if (!readEnabled()) return;
 
   const snapshot = await loadWidgetSnapshot(true);
   const day = readDay();
 
-  const notification = buildNotificationBase(snapshot, day);
-
   try {
-    const picturePath = await scheduleCardStore.request(
-      snapshot,
-      day === -1 ? 2 : day,
-    );
-    if (picturePath) {
-      const scheme = picturePath.startsWith('file://') ? '' : 'file://';
-      notification.android!.style = {
-        type: AndroidStyle.BIGPICTURE,
-        picture: `${scheme}${picturePath}`,
-      };
-    }
-  } catch {
-    // без картинки остаёмся в текстовом стиле
-  }
-
-  try {
-    await notifee.displayNotification(notification);
+    await notifee.displayNotification(buildNotification(snapshot, day));
   } catch (error) {
-    // Картинка может не пролезть через Binder на некоторых прошивках (MIUI/HyperOS):
-    // пере-показываем текстовым стилем с тем же id
-    console.warn('[notify] показ с картинкой не удался, откат на текст:', error);
-    delete notification.android!.style;
-    try {
-      await notifee.displayNotification(notification);
-    } catch (error2) {
-      console.warn('[notify] не удалось показать уведомление:', error2);
-    }
+    console.warn('[notify] не удалось показать уведомление:', error);
   }
 }
 
@@ -211,7 +214,13 @@ export async function restoreScheduleNotification(): Promise<void> {
 
 let eventHandlersRegistered = false;
 
-async function handleEvent({ type, detail }: { type: EventType; detail: { pressAction?: { id?: string } } }) {
+async function handleEvent({
+  type,
+  detail,
+}: {
+  type: EventType;
+  detail: { pressAction?: { id?: string } };
+}) {
   if (type !== EventType.ACTION_PRESS) return;
 
   const action = DAY_ACTIONS.find((a) => a.id === detail.pressAction?.id);
