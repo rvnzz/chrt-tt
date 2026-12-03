@@ -1,3 +1,10 @@
+"use no memo";
+// ^ Обязательно: react-native-android-widget строит дерево виджета, вызывая
+// компоненты как обычные функции, а React Compiler (experiments.reactCompiler)
+// превращает их в мемоизированные с хуками — такой вызов кидает Invalid hook
+// call, и виджет рендерится прозрачным. Директива отключает компилятор
+// для этого файла. Подробности: https://github.com/sAleksovski/react-native-android-widget/issues/65
+
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 
 export const WIDGET_NAME = 'Schedule';
@@ -57,7 +64,7 @@ export function buildScheduleWidget(
           justifyContent: 'space-between',
           marginBottom: 6,
         }}>
-        {/* Кнопка «назад» (в виден только в режиме «завтра») */}
+        {/* Кнопка «назад» (видна только в режиме «завтра») */}
         {shownDay === 1 ? (
           <TextWidget
             text="‹"
@@ -70,7 +77,7 @@ export function buildScheduleWidget(
             }}
           />
         ) : (
-          <ViewWidgetSpacer width={16} />
+          <FlexWidget style={{ width: 16, height: 18 }} />
         )}
 
         <TextWidget
@@ -78,7 +85,7 @@ export function buildScheduleWidget(
           style={{ fontSize: 11, color: '#60A0FA' }}
         />
 
-        {/* Кнопка «вперёд» (виден только в состоянии «сегодня») */}
+        {/* Кнопка «вперёд» (видна только в режиме «сегодня») */}
         {shownDay === 0 ? (
           <TextWidget
             text="›"
@@ -91,7 +98,7 @@ export function buildScheduleWidget(
             }}
           />
         ) : (
-          <ViewWidgetSpacer width={16} />
+          <FlexWidget style={{ width: 16, height: 18 }} />
         )}
       </FlexWidget>
 
@@ -170,7 +177,7 @@ export function buildScheduleWidget(
   );
 }
 
-/** Кликабельные действия виджетa (обнаруживается в widgetTaskHandler-е WIDGET_CLICK) */
+/** Кликабельные действия виджета (обрабатываются в widgetTaskHandler, WIDGET_CLICK) */
 export const WIDGET_ACTIONS = {
   SHOW_TOMORROW: 'SHOW_TOMORROW',
   SHOW_TODAY: 'SHOW_TODAY',
@@ -191,14 +198,3 @@ export function ScheduleWidgetPlaceholder() {
   });
 }
 
-/** Спорный ViewWidgetSpacer — отсутствует в библиотеке, заменяем пустым FlexWidget */
-function ViewWidgetSpacer({ width }: { width: number }) {
-  return (
-    <FlexWidget
-      style={{
-        width,
-        height: 18,
-      }}
-    />
-  );
-}

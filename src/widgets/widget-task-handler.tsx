@@ -19,7 +19,12 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     return;
   }
 
-  const shownDay = (storage.get<number>(WIDGET_MODE_KEY, 0) as 0 | 1) ?? 0;
+  let shownDay: 0 | 1 = 0;
+  try {
+    shownDay = (storage.get<number>(WIDGET_MODE_KEY, 0) ?? 0) as 0 | 1;
+  } catch (error) {
+    console.warn('[widget] не удалось прочитать режим дня:', error);
+  }
 
   // 1) ГАРАНТИРОВАННЫЙ первый рендер (синхронный, без ожиданий) —
   //    иначе виджет остаётся прозрачным
