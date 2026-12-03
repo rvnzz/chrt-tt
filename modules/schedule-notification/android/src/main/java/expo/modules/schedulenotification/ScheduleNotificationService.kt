@@ -44,7 +44,7 @@ internal fun plural(count: Int): String = when {
 }
 
 /** Информация для отрисовки: выбранный день (−1/0/1) и контент трёх дней */
-internal class ScheduleState(val day: Int, private val days: Array<JSONObject>) {
+internal class ScheduleState(val day: Int, internal val days: Array<JSONObject>) {
   /**
    * Ключи JSON от JS: "0"=сегодня, "1"=завтра, "2"=вчера.
    * Дни: 0 → "0", 1 → "1", −1 → "2".
@@ -58,8 +58,17 @@ internal fun readState(context: Context): ScheduleState {
   val raw = prefs(context).getString(KEY_CACHE, null) ?: return ScheduleState(0, arrayOf())
   return try {
     val json = JSONObject(raw)
-    val daysJson = json.optJSONObject(KEY_DAYS) ?: JSONObject()
-    val days = (0..2).mapNotNull { daysJson.optJSONObject(it.toString()) }.toTypedArray()
+    // Дни пишутся как массив (индексы: 0=сегодня, 1=завтра, 2=вчера)
+    val daysArray = json.optJSONArray(KEY_DAYS)
+    val days = if (daysArray != null) {
+      (0 until daysArray.length())
+        .mapNotNull { daysArray.optJSONObject(it) }
+        .toTypedArray()
+    } else {
+      // Обратная совместимость со старым форматом-объектом
+      val daysJson = json.optJSONObject(KEY_DAYS) ?: JSONObject()
+      (0..2).mapNotNull { daysJson.optJSONObject(it.toString()) }.toTypedArray()
+    }
     ScheduleState(json.optInt(KEY_DAY, 0), days)
   } catch (e: Exception) {
     ScheduleState(0, arrayOf())
@@ -195,9 +204,12 @@ private fun launchAppPendingIntent(context: Context): PendingIntent {
 
 internal fun notifySchedule(context: Context) {
   ScheduleNotificationModule.createChannel(context)
+  val state = readState(context)
+  // TODO(debug): убрать после отладки
+  android.util.Log.d("ScheduleNotification", "notifySchedule: day=${state.day} days=${state.days.size}")
   val manager =
     context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-  manager.notify(NOTIFICATION_ID, buildNotification(context, readState(context)))
+  manager.notify(NOTIFICATION_ID, buildNotification(context, state))
 }
 
 private fun currentPairIndex(pairs: JSONArray, nowMinutes: Int?, isToday: Boolean): Int {

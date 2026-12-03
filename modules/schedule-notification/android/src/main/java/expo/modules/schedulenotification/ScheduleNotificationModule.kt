@@ -35,6 +35,12 @@ class ScheduleNotificationModule : Module() {
       val day = (payload["day"] as? Number)?.toInt() ?: 0
       val days = payload["days"] as? List<*> ?: emptyList<Any>()
 
+      // TODO(debug): убрать после отладки
+      android.util.Log.d(
+        "ScheduleNotification",
+        "update: enabled=$enabled day=$day days=${days.size} day0=${days.firstOrNull()}",
+      )
+
       createChannel(context)
 
       val state = JSONObject()
