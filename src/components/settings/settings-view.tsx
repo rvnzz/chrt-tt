@@ -8,8 +8,10 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useSelectedGroup } from '@/hooks/use-selected-group';
+import { useSubgroup } from '@/hooks/use-subgroup';
 import { useMyTeacher, useUserRole } from '@/hooks/use-user';
 import { useTheme } from '@/hooks/use-theme';
+import { refreshScheduleWidget } from '@/widgets/widget-refresh';
 
 export function SettingsView() {
   const router = useRouter();
@@ -63,12 +65,15 @@ export function SettingsView() {
 
         {/* Смена данных роли */}
         {role === 'student' ? (
-          <Row
-            title="Сменить группу"
-            subtitle={group?.name}
-            chevron
-            onPress={() => router.push('/groups')}
-          />
+          <>
+            <Row
+              title="Сменить группу"
+              subtitle={group?.name}
+              chevron
+              onPress={() => router.push('/groups')}
+            />
+            <SubgroupPicker />
+          </>
         ) : (
           <Row
             title="Выбрать себя"
@@ -159,6 +164,60 @@ export function SettingsView() {
         </ThemedText>
       </ScrollView>
     </ThemedView>
+  );
+}
+
+/** Выбор своей подгруппы: фильтр сплит-пар в приложении и виджете (null — обе) */
+function SubgroupPicker() {
+  const [subgroup, setSubgroup] = useSubgroup();
+  const theme = useTheme();
+
+  const options: { label: string; value: 1 | 2 | null }[] = [
+    { label: 'Обе', value: null },
+    { label: '1', value: 1 },
+    { label: '2', value: 2 },
+  ];
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+        ПОДГРУППА
+      </ThemedText>
+      <ThemedView type="backgroundElement" style={styles.row}>
+        <View style={styles.rowText}>
+          <ThemedText type="default">Моя подгруппа</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Показывать пары только своей подгруппы
+          </ThemedText>
+        </View>
+        <View style={styles.segments}>
+          {options.map((option) => {
+            const active = subgroup === option.value;
+            return (
+              <Pressable
+                key={option.label}
+                onPress={() => {
+                  if (active) return;
+                  setSubgroup(option.value);
+                  void refreshScheduleWidget();
+                }}
+                style={({ pressed }) => [
+                  styles.segment,
+                  active && { backgroundColor: theme.backgroundSelected },
+                  pressed && { opacity: 0.7 },
+                ]}>
+                <ThemedText
+                  type="small"
+                  themeColor={active ? 'text' : 'textSecondary'}
+                  style={styles.segmentLabel}>
+                  {option.label}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ThemedView>
+    </View>
   );
 }
 
@@ -256,6 +315,19 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
     gap: 2,
+  },
+  segments: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  segment: {
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  segmentLabel: {
+    fontVariant: ['tabular-nums'],
   },
   hint: {
     marginHorizontal: Spacing.two,

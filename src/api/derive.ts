@@ -22,6 +22,20 @@ export function findGroupPairs(
   return [];
 }
 
+/** Фильтр сплит-пар по выбранной подгруппе студента (null — показывать обе) */
+export function filterPairsBySubgroup(pairs: Pair[], subgroup: number | null): Pair[] {
+  if (subgroup == null) return pairs;
+
+  return pairs
+    .map((pair) => {
+      // Общие пары (без сплита) не фильтруем — они для всей группы
+      if (!pair.is_split) return pair;
+      const lessons = pair.lessons.filter((lesson) => lesson.subgroup === subgroup);
+      return lessons.length === pair.lessons.length ? pair : { ...pair, lessons };
+    })
+    .filter((pair) => pair.lessons.length > 0);
+}
+
 /** Все группы недели как варианты для выбора */
 export function collectGroups(week: AllWeekData): Required<GroupRef>[] {
   if (week.groups.length > 0) {

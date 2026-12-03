@@ -1,8 +1,10 @@
 import { requestWidgetUpdate } from 'react-native-android-widget';
 
 import { WIDGET_NAME, buildScheduleWidget } from './schedule-widget';
-import { loadWidgetData } from './widget-data';
+import { loadWidgetSnapshot, nowMinutes } from './widget-data';
 import { storage } from '@/utils/storage';
+
+const WIDGET_MODE_KEY = 'widget.shownDay'; // 0 = сегодня, 1 = завтра
 
 /**
  * Обновление виджета из приложения (пока оно живо):
@@ -11,13 +13,18 @@ import { storage } from '@/utils/storage';
  */
 export async function refreshScheduleWidget(): Promise<void> {
   try {
-    const data = await loadWidgetData(false);
+    const snapshot = await loadWidgetSnapshot(false);
 
-    const mode = (storage.get('widget.shownDay', 0) as 0 | 1);
+    let mode: 0 | 1 = 0;
+    try {
+      mode = (storage.get<number>(WIDGET_MODE_KEY, 0) ?? 0) as 0 | 1;
+    } catch {
+      mode = 0;
+    }
 
     await requestWidgetUpdate({
       widgetName: WIDGET_NAME,
-      renderWidget: () => buildScheduleWidget(data, mode),
+      renderWidget: () => buildScheduleWidget(snapshot, mode, nowMinutes()),
       widgetNotFound: () => undefined, // виджет не добавлен — ок
     });
   } catch (error) {

@@ -1,7 +1,7 @@
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 
 import { WIDGET_NAME, WIDGET_ACTIONS, buildScheduleWidget, ScheduleWidgetPlaceholder } from './schedule-widget';
-import { loadWidgetData } from './widget-data';
+import { loadWidgetSnapshot, nowMinutes } from './widget-data';
 import { storage } from '@/utils/storage';
 
 const WIDGET_MODE_KEY = 'widget.shownDay'; // 0 = сегодня, 1 = завтра
@@ -26,6 +26,8 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     console.warn('[widget] не удалось прочитать режим дня:', error);
   }
 
+  const minutes = nowMinutes();
+
   // 1) ГАРАНТИРОВАННЫЙ первый рендер (синхронный, без ожиданий) —
   //    иначе виджет остаётся прозрачным
   try {
@@ -34,43 +36,35 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     console.warn('[widget] placeholder render failed:', error);
   }
 
-  // 2) Рендер из кеша
+  // 2) Рендер из кеша (мгновенно, без сети)
   try {
-    const cached = await loadWidgetData(true);
-    renderWidget(buildScheduleWidget(cached, shownDay));
+    const cached = await loadWidgetSnapshot(true);
+    renderWidget(buildScheduleWidget(cached, shownDay, minutes));
   } catch (error) {
     console.warn('[widget] cache render failed:', error);
   }
 
-  // 3) Нажатие ‹/› внутри виджета — только перерисовка в другом режиме (из кеша)
+  // 3) Нажатие сегментов «Сегодня | Завтра» — перерисовка из кеша
   if (widgetAction === 'WIDGET_CLICK') {
     const action = props.clickAction;
 
-    if (action === WIDGET_ACTIONS.SHOW_TOMORROW) {
-      storage.set(WIDGET_MODE_KEY, 1);
+    if (action === WIDGET_ACTIONS.SHOW_TOMORROW || action === WIDGET_ACTIONS.SHOW_TODAY) {
+      const nextDay: 0 | 1 = action === WIDGET_ACTIONS.SHOW_TODAY ? 0 : 1;
       try {
-        const data = await loadWidgetData(true);
-        renderWidget(buildScheduleWidget(data, 1));
+        storage.set(WIDGET_MODE_KEY, nextDay);
+        const data = await loadWidgetSnapshot(true);
+        renderWidget(buildScheduleWidget(data, nextDay, nowMinutes()));
       } catch (error) {
-        console.warn('[widget] tomorrow render failed:', error);
-      }
-    } else if (action === WIDGET_ACTIONS.SHOW_TODAY) {
-      storage.set(WIDGET_MODE_KEY, 0);
-      try {
-        const data = await loadWidgetData(true);
-        renderWidget(buildScheduleWidget(data, 0));
-      } catch (error) {
-        console.warn('[widget] today render failed:', error);
+        console.warn('[widget] day switch render failed:', error);
       }
     }
-    // WIDGET_CLICK не требует повторного рендера в других случаях
     return;
   }
 
-  // 4) Свежие данные из сети (WIDGET_ADDED может пропустить — сеть чуть позже)
+  // 4) Свежие данные из сети (WIDGET_ADDED / WIDGET_UPDATE / WIDGET_RESIZED)
   try {
-    const fresh = await loadWidgetData(false);
-    renderWidget(buildScheduleWidget(fresh, shownDay));
+    const fresh = await loadWidgetSnapshot(false);
+    renderWidget(buildScheduleWidget(fresh, shownDay, minutes));
   } catch (error) {
     console.warn('[widget] fresh render failed:', error);
   }

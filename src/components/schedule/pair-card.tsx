@@ -9,9 +9,11 @@ type PairCardProps = {
   pair: Pair;
   /** Время звонков для номера пары (с сервера, может отсутствовать) */
   time?: { start: string; end: string };
+  /** Показывать бейдж «N подгр.» (скрываем, когда выбрана своя подгруппа) */
+  showSubgroupBadge?: boolean;
 };
 
-export function PairCard({ pair, time }: PairCardProps) {
+export function PairCard({ pair, time, showSubgroupBadge = true }: PairCardProps) {
   const lessons = pair.lessons.filter((lesson) => lesson.subject.trim().length > 0);
 
   if (lessons.length === 0) return null;
@@ -36,7 +38,12 @@ export function PairCard({ pair, time }: PairCardProps) {
 
       <View style={styles.content}>
         {lessons.map((lesson, index) => (
-          <LessonRow key={`${lesson.subgroup}-${lesson.subject}-${index}`} lesson={lesson} split={pair.is_split} />
+          <LessonRow
+            key={`${lesson.subgroup}-${lesson.subject}-${index}`}
+            lesson={lesson}
+            split={pair.is_split}
+            showBadge={showSubgroupBadge}
+          />
         ))}
       </View>
     </ThemedView>
@@ -44,10 +51,18 @@ export function PairCard({ pair, time }: PairCardProps) {
 }
 
 /** Строка внутри пары: обычная или для подгруппы сплит-пары */
-function LessonRow({ lesson, split }: { lesson: Lesson; split: boolean }) {
+function LessonRow({
+  lesson,
+  split,
+  showBadge,
+}: {
+  lesson: Lesson;
+  split: boolean;
+  showBadge: boolean;
+}) {
   return (
     <View style={styles.lessonRow}>
-      {split && (
+      {split && showBadge && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.subgroupLabel}>
           {lesson.subgroup ?? '1'} подгр.
         </ThemedText>

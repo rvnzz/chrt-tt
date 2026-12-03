@@ -7,12 +7,14 @@ import Animated, { FadeInLeft, FadeInRight, runOnJS } from 'react-native-reanima
 import { WeekNav } from '@/components/schedule/week-nav';
 import { AssignmentCard } from '@/components/schedule/assignment-card';
 import { PairCard } from '@/components/schedule/pair-card';
-import { collectDays, collectTeacherWeek, findGroupPairs } from '@/api/derive';
+import { collectDays, collectTeacherWeek, filterPairsBySubgroup, findGroupPairs } from '@/api/derive';
 import { pairTimeMap } from '@/api/bells';
 import { EmptyState, PairSkeleton } from '@/components/schedule/states';
 import { ThemedText } from '@/components/themed-text';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { SelectedGroup } from '@/hooks/use-selected-group';
+import { useSubgroup } from '@/hooks/use-subgroup';
+
 import { useTheme } from '@/hooks/use-theme';
 import { useBellMap } from '@/hooks/use-bells';
 import { useWeek } from '@/hooks/use-week';
@@ -36,11 +38,12 @@ export function ScheduleDayView({ group, teacherId }: Props) {
   const anchor = avoidSunday(rawAnchor);
   const week = useWeek(anchor);
   const theme = useTheme();
+  const [subgroup] = useSubgroup();
 
   const days = week.data ? collectDays(week.data) : [];
   const bellMap = useBellMap(days.map((day) => day.date));
 
-  const dayPairs = week.data && group ? findGroupPairs(week.data, group, anchor) : [];
+  const dayPairs = week.data && group ? filterPairsBySubgroup(findGroupPairs(week.data, group, anchor), subgroup) : [];
   const teacherDayItems =
     (week.data && teacherId
       ? collectTeacherWeek(week.data, teacherId).find((day) => day.date === anchor)?.items ?? []
@@ -205,6 +208,7 @@ export function ScheduleDayView({ group, teacherId }: Props) {
                       key={pair.number}
                       pair={pair}
                       time={pairTimeMap(bellMap.get(anchor)).get(pair.number)}
+                      showSubgroupBadge={subgroup == null}
                     />
                   ))
                 ) : (
