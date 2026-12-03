@@ -20,7 +20,10 @@ import org.json.JSONObject
 class ScheduleNotificationModule : Module() {
   private val context: Context
     get() = appContext.reactContext
-      ?: throw CodedException("NO_CONTEXT", "React context is not available")
+      ?: throw CodedException(
+        "NO_CONTEXT",
+        IllegalStateException("React context is not available"),
+      )
 
   override fun definition() = ModuleDefinition {
     /**
@@ -81,7 +84,7 @@ class ScheduleNotificationModule : Module() {
 }
 
 /** Рекурсивная конвертация Map/List из JS-моста в org.json */
-private fun toJson(value: Any?): Any = when (value) {
+private fun toJson(value: Any?): Any? = when (value) {
   is Map<*, *> -> JSONObject().apply {
     value.forEach { (key, item) -> put(key.toString(), toJson(item)) }
   }
