@@ -2,7 +2,7 @@
   "expo": {
     "name": "Расписание ЧРТ",
     "slug": "chrt-tt",
-    "version": "1.6.1",
+    "version": "1.6.2",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -33,7 +33,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "output": "static",
