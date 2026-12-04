@@ -95,25 +95,6 @@ export async function updateScheduleNotification(): Promise<void> {
   const day = readDay();
   const payload = buildPayload(snapshot, day);
 
-  // TODO(debug): убрать после отладки
-  try {
-    console.warn(
-      '[notify] snapshot:',
-      JSON.stringify({
-        profileKey: snapshot.profileKey,
-        days0: snapshot.days[0]
-          ? {
-              date: snapshot.days[0].date,
-              published: snapshot.days[0].published,
-              pairs: snapshot.days[0].pairs.length,
-            }
-          : null,
-        payloadPairs0: payload.days[0]?.pairs.length ?? -1,
-        payloadSample: JSON.stringify(payload.days[0]?.pairs[0] ?? null),
-      }),
-    );
-  } catch {}
-
   try {
     await ScheduleNotificationModule.update(payload);
   } catch (error) {

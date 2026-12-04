@@ -127,6 +127,38 @@ internal fun buildNotification(context: Context, state: ScheduleState): Notifica
   collapsed.setTextViewText(R.id.schedule_body, body)
   expanded.setTextViewText(R.id.schedule_body, body)
 
+  // Герой свёрнутого вида: идущая пара / следующая / первая пара дня
+  val hero = when {
+    !published || pairs.length() == 0 -> body
+    currentIndex >= 0 -> {
+      val pair = pairs.optJSONObject(currentIndex)!!
+      "▶ ${pair.optInt("n", currentIndex + 1)}. ${pair.optString("time")} ${pair.optString("subject")}" +
+        pair.optString("room").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+    }
+    else -> {
+      val next = nextPairIndex(pairs, nowMinutes, isToday = state.day == 0)
+        ?: (if (state.day != 0) 0 else -1)
+      if (next >= 0) {
+        val pair = pairs.optJSONObject(next)!!
+        val prefix = if (state.day == 0) "Далее · " else ""
+        "${prefix}${pair.optString("start")} ${pair.optString("subject")}" +
+          pair.optString("room").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+      } else {
+        "Пары на сегодня закончились"
+      }
+    }
+  }
+  collapsed.setTextViewText(R.id.schedule_hero, hero)
+  expanded.setTextViewText(R.id.schedule_hero, hero)
+  collapsed.setTextColor(
+    R.id.schedule_hero,
+    if (currentIndex >= 0) Color.parseColor("#8FC0FF") else Color.parseColor("#E9EBEE"),
+  )
+  expanded.setTextColor(
+    R.id.schedule_hero,
+    if (currentIndex >= 0) Color.parseColor("#8FC0FF") else Color.parseColor("#E9EBEE"),
+  )
+
   // Кнопки Сегодня | Завтра | Вчера
   for ((viewId, day) in listOf(
     R.id.schedule_btn_today to 0,
@@ -204,12 +236,9 @@ private fun launchAppPendingIntent(context: Context): PendingIntent {
 
 internal fun notifySchedule(context: Context) {
   ScheduleNotificationModule.createChannel(context)
-  val state = readState(context)
-  // TODO(debug): убрать после отладки
-  android.util.Log.d("ScheduleNotification", "notifySchedule: day=${state.day} days=${state.days.size}")
   val manager =
     context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-  manager.notify(NOTIFICATION_ID, buildNotification(context, state))
+  manager.notify(NOTIFICATION_ID, buildNotification(context, readState(context)))
 }
 
 private fun currentPairIndex(pairs: JSONArray, nowMinutes: Int?, isToday: Boolean): Int {
@@ -222,6 +251,17 @@ private fun currentPairIndex(pairs: JSONArray, nowMinutes: Int?, isToday: Boolea
     val start = parseTime(parts[0]) ?: continue
     val end = parseTime(parts[1]) ?: continue
     if (nowMinutes in start until end) return i
+  }
+  return -1
+}
+
+/** Первая пара, которая ещё не началась (только для «сегодня») */
+private fun nextPairIndex(pairs: JSONArray, nowMinutes: Int?, isToday: Boolean): Int {
+  if (!isToday || nowMinutes == null) return -1
+  for (i in 0 until pairs.length()) {
+    val pair = pairs.optJSONObject(i) ?: continue
+    val start = parseTime(pair.optString("time", "").split("–", "-").firstOrNull() ?: "") ?: continue
+    if (nowMinutes < start) return i
   }
   return -1
 }
