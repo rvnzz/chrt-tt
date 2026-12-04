@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Свёрнутое уведомление: шапка + герой (идущая/следующая пара) + краткое тело -->
+<!-- Свёрнутое уведомление: шапка + герой + кнопки дней (высота ≤ ~64dp) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:orientation="vertical"
   android:background="@drawable/schedule_notif_bg"
-  android:padding="10dp">
+  android:paddingLeft="8dp"
+  android:paddingRight="8dp"
+  android:paddingTop="6dp"
+  android:paddingBottom="6dp">
 
   <LinearLayout
     android:layout_width="match_parent"
@@ -15,23 +18,21 @@
 
     <TextView
       android:id="@+id/schedule_title"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:textSize="13sp"
-      android:textStyle="bold"
-      android:textColor="#7FB2F2" />
-
-    <TextView
       android:layout_width="0dp"
-      android:layout_height="1dp"
-      android:layout_weight="1" />
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:textSize="11sp"
+      android:textStyle="bold"
+      android:textColor="#7FB2F2"
+      android:maxLines="1"
+      android:ellipsize="end" />
 
     <TextView
-      android:id="@+id/schedule_date"
+      android:id="@+id/schedule_count"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:textSize="10sp"
-      android:textStyle="bold"
+      android:layout_marginLeft="8dp"
+      android:textSize="9sp"
       android:textColor="#6B7280" />
   </LinearLayout>
 
@@ -39,19 +40,57 @@
     android:id="@+id/schedule_hero"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="3dp"
-    android:textSize="11sp"
+    android:layout_marginTop="2dp"
+    android:textSize="10sp"
     android:textColor="#E9EBEE"
     android:maxLines="1"
     android:ellipsize="end" />
 
-  <TextView
-    android:id="@+id/schedule_body"
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="2dp"
-    android:textSize="9sp"
-    android:textColor="#8A929B"
-    android:maxLines="1"
-    android:ellipsize="end" />
+    android:orientation="horizontal"
+    android:layout_marginTop="3dp">
+
+    <TextView
+      android:id="@+id/schedule_btn_yesterday"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:paddingTop="2dp"
+      android:paddingBottom="2dp"
+      android:text="Вчера"
+      android:textSize="9sp"
+      android:textColor="#6B7280"
+      android:background="@drawable/schedule_notif_chip" />
+
+    <TextView
+      android:id="@+id/schedule_btn_today"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:paddingTop="2dp"
+      android:paddingBottom="2dp"
+      android:layout_marginLeft="6dp"
+      android:layout_marginRight="6dp"
+      android:text="Сегодня"
+      android:textSize="9sp"
+      android:textColor="#6B7280"
+      android:background="@drawable/schedule_notif_chip" />
+
+    <TextView
+      android:id="@+id/schedule_btn_tomorrow"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:paddingTop="2dp"
+      android:paddingBottom="2dp"
+      android:text="Завтра"
+      android:textSize="9sp"
+      android:textColor="#6B7280"
+      android:background="@drawable/schedule_notif_chip" />
+  </LinearLayout>
 </LinearLayout>

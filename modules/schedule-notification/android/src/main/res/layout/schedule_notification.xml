@@ -62,21 +62,24 @@
     android:textColor="#6B7280"
     android:visibility="gone" />
 
-  <TextView
-    android:id="@+id/schedule_body"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="2dp"
-    android:textSize="9sp"
-    android:textColor="#8A929B"
-    android:maxLines="1"
-    android:ellipsize="end" />
-
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:layout_marginTop="8dp">
+
+    <TextView
+      android:id="@+id/schedule_btn_yesterday"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:paddingTop="4dp"
+      android:paddingBottom="4dp"
+      android:text="Вчера"
+      android:textSize="11sp"
+      android:textColor="#6B7280"
+      android:background="@drawable/schedule_notif_chip" />
 
     <TextView
       android:id="@+id/schedule_btn_today"
@@ -86,6 +89,8 @@
       android:gravity="center"
       android:paddingTop="4dp"
       android:paddingBottom="4dp"
+      android:layout_marginLeft="6dp"
+      android:layout_marginRight="6dp"
       android:text="Сегодня"
       android:textSize="11sp"
       android:textColor="#6B7280"
@@ -100,19 +105,6 @@
       android:paddingTop="4dp"
       android:paddingBottom="4dp"
       android:text="Завтра"
-      android:textSize="11sp"
-      android:textColor="#6B7280"
-      android:background="@drawable/schedule_notif_chip" />
-
-    <TextView
-      android:id="@+id/schedule_btn_yesterday"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:gravity="center"
-      android:paddingTop="4dp"
-      android:paddingBottom="4dp"
-      android:text="Вчера"
       android:textSize="11sp"
       android:textColor="#6B7280"
       android:background="@drawable/schedule_notif_chip" />

@@ -87,9 +87,15 @@ internal fun buildNotification(context: Context, state: ScheduleState): Notifica
   val collapsed = RemoteViews(context.packageName, R.layout.schedule_notification_collapsed)
   val expanded = RemoteViews(context.packageName, R.layout.schedule_notification)
 
+  val countText = when {
+    !published -> "Не опубликовано"
+    pairs.length() == 0 -> "Занятий нет"
+    else -> "${pairs.length()} ${plural(pairs.length())}"
+  }
   for (views in listOf(collapsed, expanded)) {
     views.setTextViewText(R.id.schedule_title, title)
     views.setTextViewText(R.id.schedule_date, day.optString("dateLabel", ""))
+    views.setTextViewText(R.id.schedule_count, countText)
   }
 
   expanded.removeAllViews(R.id.schedule_pairs)
@@ -114,20 +120,7 @@ internal fun buildNotification(context: Context, state: ScheduleState): Notifica
     }
   }
 
-  // Тело (свернуто): текущая пара или количество
-  val body = when {
-    !published -> "Расписание не опубликовано"
-    pairs.length() == 0 -> "Занятий нет"
-    currentIndex >= 0 -> {
-      val pair = pairs.optJSONObject(currentIndex)
-      "Идёт ${pair?.optInt("n", currentIndex + 1)} пара · до ${pair?.optString("end", "")}"
-    }
-    else -> "${pairs.length()} ${plural(pairs.length())}"
-  }
-  collapsed.setTextViewText(R.id.schedule_body, body)
-  expanded.setTextViewText(R.id.schedule_body, body)
-
-  // Герой свёрнутого вида: идущая пара / следующая / первая пара дня
+  // Герой (строка 2): идущая пара / следующая / первая пара дня
   val hero = when {
     !published || pairs.length() == 0 -> body
     currentIndex >= 0 -> {
@@ -159,22 +152,24 @@ internal fun buildNotification(context: Context, state: ScheduleState): Notifica
     if (currentIndex >= 0) Color.parseColor("#8FC0FF") else Color.parseColor("#E9EBEE"),
   )
 
-  // Кнопки Сегодня | Завтра | Вчера
+  // Кнопки Вчера | Сегодня | Завтра — в обоих видах
   for ((viewId, day) in listOf(
+    R.id.schedule_btn_yesterday to -1,
     R.id.schedule_btn_today to 0,
     R.id.schedule_btn_tomorrow to 1,
-    R.id.schedule_btn_yesterday to -1,
   )) {
-    expanded.setOnClickPendingIntent(viewId, switchDayPendingIntent(context, day))
-    expanded.setInt(
-      viewId,
-      "setBackgroundResource",
-      if (state.day == day) R.drawable.schedule_notif_chip_active else R.drawable.schedule_notif_chip,
-    )
-    expanded.setTextColor(
-      viewId,
-      if (state.day == day) Color.parseColor("#8AB8F8") else Color.parseColor("#6B7280"),
-    )
+    for (views in listOf(collapsed, expanded)) {
+      views.setOnClickPendingIntent(viewId, switchDayPendingIntent(context, day))
+      views.setInt(
+        viewId,
+        "setBackgroundResource",
+        if (state.day == day) R.drawable.schedule_notif_chip_active else R.drawable.schedule_notif_chip,
+      )
+      views.setTextColor(
+        viewId,
+        if (state.day == day) Color.parseColor("#8AB8F8") else Color.parseColor("#6B7280"),
+      )
+    }
   }
 
   val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
