@@ -1,56 +1,67 @@
-# Welcome to your Expo app 👋
+# Расписание ЧРТ
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Мобильное приложение с расписанием занятий колледжа: пары для студентов и преподавателей, виджет на рабочий стол, постоянное уведомление и push-уведомления об изменениях.
 
-## Get started
+Платформы: **Android** (основная), iOS, Web.
 
-1. Install dependencies
+## Возможности
 
-   ```bash
-   npm install
-   ```
+- **Расписание по дням** — недельная лента, свайпы, звонки с сервера, сплит-пары с подгруппами.
+- **Обе роли** — студент (группа) и преподаватель (своё расписание), переключение в настройках.
+- **Подгруппы** — фильтр «1 / 2 / обе» применяется и в приложении, и в виджете.
+- **Виджет на рабочий стол** (Android) — пары на сегодня и завтра, подсветка идущей пары, кнопки переключения дня. Добавляется из настроек приложения (system pin prompt).
+- **Постоянное уведомление** (Android) — пары на выбранный день (Сегодня / Завтра / Вчера), подсветка идущей пары, кнопки прямо в уведомлении. Живёт всегда, восстанавливается после перезагрузки.
+- **Push-уведомления** об изменениях расписания.
+- **Просмотр чужих расписаний** — списки преподавателей, групп и кабинетов с поиском и занятостью аудиторий.
 
-2. Start the app
+## Стек
 
-   ```bash
-   npx expo start
-   ```
+- [Expo SDK 57](https://expo.dev) / React Native 0.86 / React 19 + React Compiler (new architecture)
+- [Expo Router](https://docs.expo.dev/router/introduction/) — навигация (нативные табы)
+- TanStack Query + персистентность, expo-sqlite (localStorage-полифилл)
+- [react-native-android-widget](https://github.com/sAleksovski/react-native-android-widget) — виджет
+- **Кастомный local Expo module** (`modules/schedule-notification`) — постоянное уведомление: foreground service + RemoteViews, без зависимостей (notifee не использован)
 
-In the output, you'll find options to open the app in a
+## Структура
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/
+  app/            — экраны (Expo Router: (schedule), (teachers), (rooms), peek, settings)
+  api/            — клиент API: /api/week, /api/bells, пуши
+  components/     — UI (карточки пар, настройки, онбординг)
+  hooks/          — use-user, use-selected-group, use-subgroup, use-week, use-bells…
+  widgets/        — Android-виджет (UI, хендлер, данные)
+  notifications/  — постоянное уведомление (JS-сторона)
+modules/
+  schedule-notification/ — local Expo module: FGS + RemoteViews (Kotlin)
+plugins/          — config-плагины (правила R8 и т.п.)
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Запуск
 
-### Other setup steps
+```bash
+npm install
+npx expo start          # dev-сервер
+npx expo run:android    # локальная нативная сборка
+npx expo lint && npx tsc --noEmit
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Сборка релизного APK: `eas build --platform android --profile preview` (или локально: `eas build --local` — нужны JDK 17 + Android SDK/NDK 27).
 
-## Learn more
+Теги `v*` запускают сборку через CI.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Особенности, о которых нужно помнить
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. **React Compiler и виджет**: файлы виджета обязаны начинаться с `"use no memo"` — библиотека собирает дерево виджета вызовом компонентов как функций, мемоизация ломает рендер (виджет становится прозрачным).
+2. **R8 и реестр Expo-модулей**: `expo.modules.ExpoModulesPackageList` грузится рефлексией и удаляется минификацией — keep-правило добавляется плагином `plugins/keep-expo-package-list.ts`. Локальные Expo-модули регистрируются по **имени класса** (`requireNativeModule('ScheduleNotificationModule')`), не по `Name(...)`.
+3. **RemoteViews**: в лэйаутах уведомления нельзя использовать произвольные `View` — только разрешённый набор (TextView, LinearLayout, ImageView и т.д.); большие битмапы в уведомлениях не проходят через Binder на части прошивок ( поэтому контент — текст/RemoteViews).
+4. **OTA**: `runtimeVersion` привязан к `appVersion` — JS-обновления ставятся только на совпадающие нативные версии; нативные изменения требуют пересборки.
 
-## Join the community
+## Источники данных
 
-Join our community of developers creating universal apps.
+- Расписание: `push.schrt.ru` (`/api/week`, `/api/bells`) — репозиторий [rvnzz/pushtt](https://github.com/rvnzz/pushtt)
+- Пуш-сервер: тот же `pushtt`
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Лицензия
+
+MIT
