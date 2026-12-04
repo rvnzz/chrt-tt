@@ -122,7 +122,7 @@ internal fun buildNotification(context: Context, state: ScheduleState): Notifica
 
   // Герой (строка 2): идущая пара / следующая / первая пара дня
   val hero = when {
-    !published || pairs.length() == 0 -> body
+    !published || pairs.length() == 0 -> countText
     currentIndex >= 0 -> {
       val pair = pairs.optJSONObject(currentIndex)!!
       "▶ ${pair.optInt("n", currentIndex + 1)}. ${pair.optString("time")} ${pair.optString("subject")}" +
